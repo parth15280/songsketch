@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d97706" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>SongSketch — Step 3: Project Folders, Recorder &amp; Chord Notes</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #faf8f5;
+      color: #1c1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .recording-pulse {
+      animation: pulseRing 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    textarea::-webkit-scrollbar {
+      width: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb {
+      background-color: #d6d3d1;
+      border-radius: 9999px;
+    }
+    /* Chord-above-lyrics layout */
+    .chord-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      line-height: 1.45;
+      margin-bottom: 0.5rem;
+    }
+    .chord-pair {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      margin-right: 0.1rem;
+    }
+    .chord-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #b45309;
+      background-color: #fef3c7;
+      border: 1px solid #fde68a;
+      border-radius: 0.35rem;
+      padding: 0.05rem 0.35rem;
+      margin-bottom: 0.15rem;
+      margin-right: 0.3rem;
+      line-height: 1.25;
+      min-height: 1.25rem;
+    }
+    .chord-spacer {
+      font-size: 0.78rem;
+      padding: 0.05rem 0;
+      margin-bottom: 0.15rem;
+      line-height: 1.25;
+      min-height: 1.25rem;
+      visibility: hidden;
+    }
+    .lyric-chunk {
+      white-space: pre-wrap;
+      font-size: 1rem;
+      color: #1c1917;
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body class="min-h-screen flex flex-col pb-20 lg:pb-0">
+  <!-- Header -->
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-stone-900 truncate">SongSketch</h1>
+          <p class="text-xs text-stone-500 truncate">Step 3 · Project Folders, Recorder &amp; Chords</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="install-app-btn"
+          type="button"
+          class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
+        >
+          Install App
+        </button>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+          Version 3
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Folder Context Bar (Visible on mobile when in Record or Lyrics tab) -->
+  <div id="active-folder-banner" class="lg:hidden bg-amber-50/90 border-b border-amber-200/80 px-4 py-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+      </svg>
+      <span id="mobile-active-folder-name" class="text-xs font-semibold text-amber-900 truncate">First Song Idea</span>
+    </div>
+    <button
+      id="mobile-switch-folder-btn"
+      type="button"
+      class="text-xs font-semibold text-amber-700 hover:text-amber-900 shrink-0 underline underline-offset-2"
+    >
+      Switch folder
+    </button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Column 1: Project Folders -->
+      <aside id="folders-panel" class="hidden lg:flex lg:col-span-3 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-stone-900">Project Folders</h2>
+            <p class="text-xs text-stone-500 mt-0.5">One folder per song idea</p>
+          </div>
+          <span id="folder-count" class="text-xs font-medium text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">1</span>
+        </div>
+
+        <!-- Create New Folder Form -->
+        <form id="new-folder-form" class="flex items-center gap-2">
+          <input
+            id="new-folder-input"
+            type="text"
+            placeholder="New song folder..."
+            class="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
+          />
+          <button
+            type="submit"
+            class="px-3 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0"
+          >
+            + Add
+          </button>
+        </form>
+
+        <!-- Folders List -->
+        <div id="folders-list" class="flex flex-col gap-2"></div>
+
+        <!-- Delete Folder Inline Confirmation -->
+        <div id="folder-delete-confirm" class="hidden rounded-xl border border-red-200 bg-red-50 p-3 flex flex-col gap-2">
+          <p id="folder-delete-msg" class="text-xs text-red-800 font-medium">Delete this project folder and all its clips and lyrics?</p>
+          <div class="flex items-center gap-2">
+            <button
+              id="confirm-delete-folder-btn"
+              type="button"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors"
+            >
+              Delete folder
+            </button>
+            <button
+              id="cancel-delete-folder-btn"
+              type="button"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Column 2: Voice Idea Recorder (Scoped to Active Folder) -->
+      <section id="recorder-panel" class="flex lg:col-span-4 bg-white rounded-2xl border border-stone-200 shadow-sm p-5 flex-col gap-5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold text-stone-900">Voice Ideas</h2>
+            <p id="recorder-folder-subtitle" class="text-xs text-amber-700 font-medium mt-0.5 truncate">In: First Song Idea</p>
+          </div>
+          <span id="clip-count" class="text-xs font-medium text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full shrink-0">0 clips</span>
+        </div>
+
+        <!-- Section Tag Selector -->
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-2">Tag this idea</label>
+          <div id="tag-selector" class="flex flex-wrap gap-2" role="group" aria-label="Idea type">
+            <button type="button" data-tag="Verse" class="tag-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors bg-amber-600 text-white border-amber-600">Verse</button>
+            <button type="button" data-tag="Chorus" class="tag-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors bg-white text-stone-700 border-stone-200 hover:bg-stone-50">Chorus</button>
+            <button type="button" data-tag="Melody" class="tag-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors bg-white text-stone-700 border-stone-200 hover:bg-stone-50">Melody</button>
+            <button type="button" data-tag="Bridge" class="tag-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors bg-white text-stone-700 border-stone-200 hover:bg-stone-50">Bridge</button>
+          </div>
+        </div>
+
+        <!-- Optional Clip Label -->
+        <div>
+          <label for="clip-title-input" class="block text-xs font-medium text-stone-600 mb-1.5">Clip label (optional)</label>
+          <input
+            id="clip-title-input"
+            type="text"
+            placeholder="e.g., Acoustic hook in Am"
+            class="w-full px-3.5 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
+          />
+        </div>
+
+        <!-- Recorder Controls -->
+        <div class="bg-stone-50 rounded-xl border border-stone-200/80 p-4 flex flex-col items-center gap-3">
+          <div class="relative flex items-center justify-center">
+            <span id="record-pulse" class="hidden absolute inset-0 rounded-full bg-red-500 recording-pulse"></span>
+            <button
+              id="record-btn"
+              type="button"
+              class="relative z-10 w-16 h-16 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white flex items-center justify-center shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-red-200"
+              aria-label="Start recording"
+            >
+              <svg id="mic-icon" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
+              </svg>
+              <svg id="stop-icon" class="hidden w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
+            </button>
+          </div>
+          <div class="text-center">
+            <div id="record-timer" class="text-lg font-mono font-semibold text-stone-800">00:00</div>
+            <div id="record-status" class="text-xs text-stone-500 mt-0.5">Tap to record into this folder</div>
+          </div>
+          <button
+            id="demo-riff-btn"
+            type="button"
+            class="mt-1 text-xs font-medium text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3.5 py-2 rounded-xl transition-colors"
+          >
+            + Try a sample guitar chord clip
+          </button>
+        </div>
+
+        <!-- Inline Notice / Error Banner -->
+        <div id="recorder-notice" class="hidden text-xs rounded-xl px-3.5 py-2.5 border"></div>
+
+        <!-- Clips List -->
+        <div class="flex flex-col gap-2.5">
+          <div id="clips-empty" class="text-center py-6 px-4 rounded-xl border border-dashed border-stone-200 text-stone-400 text-xs">
+            No recordings in this folder yet. Record an idea above or add the sample clip.
+          </div>
+          <div id="clips-list" class="flex flex-col gap-3"></div>
+        </div>
+      </section>
+
+      <!-- Column 3: Lyric & Chord Note (One Dedicated Note per Active Folder) -->
+      <section id="lyrics-panel" class="hidden lg:flex lg:col-span-5 bg-white rounded-2xl border border-stone-200 shadow-sm p-5 flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold text-stone-900">Lyrics &amp; Chords</h2>
+            <p id="lyrics-folder-subtitle" class="text-xs text-amber-700 font-medium mt-0.5 truncate">Note for: First Song Idea</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Edit / Chord Sheet View Toggle -->
+            <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200" role="tablist" aria-label="Editor view mode">
+              <button
+                id="mode-edit-btn"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-stone-900 shadow-sm transition-all"
+              >
+                Edit
+              </button>
+              <button
+                id="mode-sheet-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg text-stone-600 hover:text-stone-900 transition-all"
+              >
+                Chord Sheet
+              </button>
+            </div>
+            <span id="save-indicator" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+              Saved
+            </span>
+          </div>
+        </div>
+
+        <!-- Song / Folder Title (Renames the Folder & Note Together) -->
+        <input
+          id="song-title-input"
+          type="text"
+          placeholder="Song title..."
+          class="w-full text-lg font-semibold text-stone-900 placeholder:text-stone-400 px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
+        />
+
+        <!-- Quick Chord Insert Bar (Visible in Edit Mode) -->
+        <div id="chord-toolbar" class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-amber-900">Insert chord at cursor</span>
+            <button
+              id="load-example-btn"
+              type="button"
+              class="text-xs font-medium text-amber-700 hover:text-amber-900 underline underline-offset-2"
+            >
+              Load example
+            </button>
+          </div>
+          <div id="chord-palette" class="flex flex-wrap gap-1.5">
+            <button type="button" data-chord="C" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">C</button>
+            <button type="button" data-chord="G" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">G</button>
+            <button type="button" data-chord="Am" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">Am</button>
+            <button type="button" data-chord="F" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">F</button>
+            <button type="button" data-chord="Dm" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">Dm</button>
+            <button type="button" data-chord="Em" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">Em</button>
+            <button type="button" data-chord="D" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">D</button>
+            <button type="button" data-chord="A" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">A</button>
+            <button type="button" data-chord="E" class="chord-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">E</button>
+          </div>
+          <form id="custom-chord-form" class="flex items-center gap-2 pt-0.5">
+            <input
+              id="custom-chord-input"
+              type="text"
+              placeholder="Custom chord (e.g. F#m7, C/G)"
+              class="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-lg border border-amber-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+            />
+            <button
+              type="submit"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0"
+            >
+              + Insert
+            </button>
+          </form>
+        </div>
+
+        <!-- Lyrics Editor (Edit Mode) -->
+        <textarea
+          id="lyrics-textarea"
+          rows="12"
+          placeholder="[Verse 1]&#10;[Am]Late night coffee on the [F]kitchen floor&#10;[C]Humming out a melody I [G]heard before&#10;&#10;Tip: Tap a chord above or type [Am] before any word, then switch to Chord Sheet!"
+          class="w-full p-4 text-sm sm:text-base leading-relaxed text-stone-800 placeholder:text-stone-400 rounded-xl border border-stone-200 bg-amber-50/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 resize-y transition-colors"
+        ></textarea>
+
+        <!-- Chord Sheet Preview (Chord Sheet Mode) -->
+        <div
+          id="chord-sheet-view"
+          class="hidden w-full min-h-[18rem] p-4 sm:p-5 rounded-xl border border-stone-200 bg-stone-50/60 overflow-x-auto"
+        ></div>
+
+        <!-- Footer Stats & Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-stone-100">
+          <div class="flex items-center gap-4 text-xs text-stone-500">
+            <span id="line-count">0 lines</span>
+            <span id="word-count">0 words</span>
+            <span id="chord-count" class="text-amber-700 font-medium">0 chords</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="clear-note-btn"
+              type="button"
+              class="text-xs font-medium text-stone-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition-colors"
+            >
+              Clear note
+            </button>
+            <button
+              id="confirm-clear-btn"
+              type="button"
+              class="hidden text-xs font-medium text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Confirm clear
+            </button>
+            <button
+              id="cancel-clear-btn"
+              type="button"
+              class="hidden text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 px-2.5 py-1.5 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (3 Android-friendly tabs: Folders, Record, Lyrics) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 shadow-lg" aria-label="Mobile navigation">
+    <div class="grid grid-cols-3 h-16 max-w-md mx-auto">
+      <button
+        id="mobile-tab-folders"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-xs font-semibold text-stone-500 border-t-2 border-transparent hover:text-stone-800 transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+        </svg>
+        <span>Folders</span>
+      </button>
+      <button
+        id="mobile-tab-recorder"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-xs font-semibold text-amber-700 border-t-2 border-amber-600 transition-colors"
+      >
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
+          </svg>
+          <span id="mobile-clip-badge" class="hidden absolute -top-1.5 -right-3 bg-amber-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+        </div>
+        <span>Record</span>
+      </button>
+      <button
+        id="mobile-tab-lyrics"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-xs font-semibold text-stone-500 border-t-2 border-transparent hover:text-stone-800 transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <span>Lyrics</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // --- 1. APP STATE ---
+    const state = {
+      projects: [],          // Each project: { id, name, lyrics, clips: [{ id, title, tag, duration, url }] }
+      activeProjectId: null,
+      pendingDeleteFolderId: null,
+      selectedTag: 'Verse',
+      isRecording: false,
+      recordingSeconds: 0,
+      timerInterval: null,
+      mediaRecorder: null,
+      mediaStream: null,
+      audioChunks: [],
+      editorMode: 'edit',    // 'edit' | 'sheet'
+      mobileTab: 'recorder'  // 'folders' | 'recorder' | 'lyrics'
+    };
+
+    const STORAGE_KEY = 'songsketch_v3_projects';
+    const LEGACY_STORAGE_KEY = 'songsketch_v1_note';
+    const AUDIO_DB_NAME = 'songsketch_audio_db';
+    const AUDIO_STORE = 'clips';
+
+    const TAG_STYLES = {
+      Verse: 'bg-amber-100 text-amber-800 border-amber-200',
+      Chorus: 'bg-rose-100 text-rose-800 border-rose-200',
+      Melody: 'bg-sky-100 text-sky-800 border-sky-200',
+      Bridge: 'bg-violet-100 text-violet-800 border-violet-200'
+    };
+
+    const SECTION_HEADER_REGEX = /^\[\s*(intro|verse|pre-chorus|chorus|bridge|outro|hook|solo|instrumental|interlude)(\s+\d+)?\s*\]$/i;
+
+    const EXAMPLE_SONG = {
+      title: 'Midnight Coffee',
+      lyrics: `[Verse 1]
+[Am]Late night coffee on the [F]kitchen floor
+[C]Humming out a melody I [G]heard before
+[Am]Rain keeps tapping on the [F]window pane
+[C]Turning every quiet thought in[G]to a refrain
+
+[Chorus]
+[F]Hold that note, let the [G]chords ring out
+[C]Every little whisper turns in[Am]to a shout
+[F]Even when the city starts to [G]fade to gray
+[Am]This song will stay`
+    };
+
+    // --- 2. DOM ELEMENTS ---
+    const foldersPanel = document.getElementById('folders-panel');
+    const recorderPanel = document.getElementById('recorder-panel');
+    const lyricsPanel = document.getElementById('lyrics-panel');
+
+    const activeFolderBanner = document.getElementById('active-folder-banner');
+    const mobileActiveFolderName = document.getElementById('mobile-active-folder-name');
+    const mobileSwitchFolderBtn = document.getElementById('mobile-switch-folder-btn');
+    const mobileTabFolders = document.getElementById('mobile-tab-folders');
+    const mobileTabRecorder = document.getElementById('mobile-tab-recorder');
+    const mobileTabLyrics = document.getElementById('mobile-tab-lyrics');
+    const mobileClipBadge = document.getElementById('mobile-clip-badge');
+
+    const folderCountEl = document.getElementById('folder-count');
+    const newFolderForm = document.getElementById('new-folder-form');
+    const newFolderInput = document.getElementById('new-folder-input');
+    const foldersList = document.getElementById('folders-list');
+    const folderDeleteConfirm = document.getElementById('folder-delete-confirm');
+    const folderDeleteMsg = document.getElementById('folder-delete-msg');
+    const confirmDeleteFolderBtn = document.getElementById('confirm-delete-folder-btn');
+    const cancelDeleteFolderBtn = document.getElementById('cancel-delete-folder-btn');
+
+    const recorderFolderSubtitle = document.getElementById('recorder-folder-subtitle');
+    const lyricsFolderSubtitle = document.getElementById('lyrics-folder-subtitle');
+
+    const tagButtons = document.querySelectorAll('.tag-btn');
+    const clipTitleInput = document.getElementById('clip-title-input');
+    const recordBtn = document.getElementById('record-btn');
+    const recordPulse = document.getElementById('record-pulse');
+    const micIcon = document.getElementById('mic-icon');
+    const stopIcon = document.getElementById('stop-icon');
+    const recordTimer = document.getElementById('record-timer');
+    const recordStatus = document.getElementById('record-status');
+    const demoRiffBtn = document.getElementById('demo-riff-btn');
+    const recorderNotice = document.getElementById('recorder-notice');
+    const clipCount = document.getElementById('clip-count');
+    const clipsEmpty = document.getElementById('clips-empty');
+    const clipsList = document.getElementById('clips-list');
+
+    const modeEditBtn = document.getElementById('mode-edit-btn');
+    const modeSheetBtn = document.getElementById('mode-sheet-btn');
+    const chordToolbar = document.getElementById('chord-toolbar');
+    const chordPalette = document.getElementById('chord-palette');
+    const customChordForm = document.getElementById('custom-chord-form');
+    const customChordInput = document.getElementById('custom-chord-input');
+    const loadExampleBtn = document.getElementById('load-example-btn');
+
+    const songTitleInput = document.getElementById('song-title-input');
+    const lyricsTextarea = document.getElementById('lyrics-textarea');
+    const chordSheetView = document.getElementById('chord-sheet-view');
+    const saveIndicator = document.getElementById('save-indicator');
+    const lineCountEl = document.getElementById('line-count');
+    const wordCountEl = document.getElementById('word-count');
+    const chordCountEl = document.getElementById('chord-count');
+    const clearNoteBtn = document.getElementById('clear-note-btn');
+    const confirmClearBtn = document.getElementById('confirm-clear-btn');
+    const cancelClearBtn = document.getElementById('cancel-clear-btn');
+
+    // --- 3. AUDIO PERSISTENCE (IndexedDB with safe fallback) ---
+    function openAudioDb() {
+      return new Promise((resolve) => {
+        try {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open(AUDIO_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+              db.createObjectStore(AUDIO_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function saveAudioBlob(clipId, blob) {
+      const db = await openAudioDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(AUDIO_STORE, 'readwrite');
+          tx.objectStore(AUDIO_STORE).put(blob, clipId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    async function loadAudioBlob(clipId) {
+      const db = await openAudioDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(AUDIO_STORE, 'readonly');
+          const req = tx.objectStore(AUDIO_STORE).get(clipId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function deleteAudioBlob(clipId) {
+      const db = await openAudioDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(AUDIO_STORE, 'readwrite');
+          tx.objectStore(AUDIO_STORE).delete(clipId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    // --- 4. HELPERS ---
+    function getActiveProject() {
+      return state.projects.find((p) => p.id === state.activeProjectId) || state.projects[0];
+    }
+
+    function formatTime(totalSeconds) {
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function showNotice(message, type) {
+      recorderNotice.textContent = message;
+      recorderNotice.classList.remove('hidden', 'bg-amber-50', 'text-amber-800', 'border-amber-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      if (type === 'success') {
+        recorderNotice.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      } else {
+        recorderNotice.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      }
+    }
+
+    function hideNotice() {
+      recorderNotice.classList.add('hidden');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // --- 5. SAVE & LOAD PROJECTS ---
+    function saveProjects() {
+      try {
+        const serializable = state.projects.map((proj) => ({
+          id: proj.id,
+          name: proj.name,
+          lyrics: proj.lyrics,
+          clips: proj.clips.map((c) => ({
+            id: c.id,
+            title: c.title,
+            tag: c.tag,
+            duration: c.duration
+          }))
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeProjectId: state.activeProjectId,
+          projects: serializable
+        }));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+      saveIndicator.textContent = 'Saved';
+    }
+
+    async function loadProjects() {
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          loaded = JSON.parse(raw);
+        }
+      } catch (e) {
+        loaded = null;
+      }
+
+      if (loaded && Array.isArray(loaded.projects) && loaded.projects.length > 0) {
+        state.projects = loaded.projects.map((p) => ({
+          id: p.id,
+          name: p.name || 'Untitled Song',
+          lyrics: p.lyrics || '',
+          clips: Array.isArray(p.clips) ? p.clips.map((c) => ({ ...c, url: null })) : []
+        }));
+        state.activeProjectId = state.projects.some((p) => p.id === loaded.activeProjectId)
+          ? loaded.activeProjectId
+          : state.projects[0].id;
+
+        // Hydrate saved audio clips from IndexedDB
+        for (const proj of state.projects) {
+          const validClips = [];
+          for (const clip of proj.clips) {
+            const blob = await loadAudioBlob(clip.id);
+            if (blob) {
+              clip.url = URL.createObjectURL(blob);
+              validClips.push(clip);
+            }
+          }
+          proj.clips = validClips;
+        }
+      } else {
+        // Migrate any earlier v1/v2 note into the first folder
+        let starterName = 'First Song Idea';
+        let starterLyrics = '';
+        try {
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const parsed = JSON.parse(legacyRaw);
+            if (parsed.songTitle && parsed.songTitle.trim()) starterName = parsed.songTitle.trim();
+            if (parsed.lyrics) starterLyrics = parsed.lyrics;
+          }
+        } catch (e) {
+          // Ignore
+        }
+
+        const firstId = 'proj_' + Date.now();
+        state.projects = [{
+          id: firstId,
+          name: starterName,
+          lyrics: starterLyrics,
+          clips: []
+        }];
+        state.activeProjectId = firstId;
+        saveProjects();
+      }
+    }
+
+    // --- 6. MOBILE TAB SWITCHING ---
+    function setMobileTab(tab) {
+      state.mobileTab = tab;
+      const activeCls = 'flex flex-col items-center justify-center gap-1 text-xs font-semibold text-amber-700 border-t-2 border-amber-600 transition-colors';
+      const inactiveCls = 'flex flex-col items-center justify-center gap-1 text-xs font-semibold text-stone-500 border-t-2 border-transparent hover:text-stone-800 transition-colors';
+
+      foldersPanel.classList.toggle('hidden', tab !== 'folders');
+      foldersPanel.classList.toggle('flex', tab === 'folders');
+      recorderPanel.classList.toggle('hidden', tab !== 'recorder');
+      recorderPanel.classList.toggle('flex', tab === 'recorder');
+      lyricsPanel.classList.toggle('hidden', tab !== 'lyrics');
+      lyricsPanel.classList.toggle('flex', tab === 'lyrics');
+
+      activeFolderBanner.classList.toggle('hidden', tab === 'folders');
+
+      mobileTabFolders.className = tab === 'folders' ? activeCls : inactiveCls;
+      mobileTabRecorder.className = tab === 'recorder' ? activeCls : inactiveCls;
+      mobileTabLyrics.className = tab === 'lyrics' ? activeCls : inactiveCls;
+    }
+
+    mobileTabFolders.addEventListener('click', () => setMobileTab('folders'));
+    mobileTabRecorder.addEventListener('click', () => setMobileTab('recorder'));
+    mobileTabLyrics.addEventListener('click', () => setMobileTab('lyrics'));
+    mobileSwitchFolderBtn.addEventListener('click', () => setMobileTab('folders'));
+
+    // --- 7. PROJECT FOLDERS RENDER & ACTIONS ---
+    function renderFolders() {
+      const count = state.projects.length;
+      folderCountEl.textContent = String(count);
+
+      foldersList.innerHTML = state.projects.map((proj) => {
+        const isActive = proj.id === state.activeProjectId;
+        const clipTotal = proj.clips.length;
+        const clipLabel = clipTotal === 1 ? '1 clip' : `${clipTotal} clips`;
+        const hasLyrics = proj.lyrics && proj.lyrics.trim().length > 0;
+        const noteLabel = hasLyrics ? 'Has lyrics' : 'Empty note';
+
+        const cardStyle = isActive
+          ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-300/60'
+          : 'bg-stone-50/70 border-stone-200 hover:bg-stone-100/70';
+
+        const deleteBtn = count > 1
+          ? `<button
+              type="button"
+              data-delete-folder="${escapeHtml(proj.id)}"
+              class="delete-folder-btn text-stone-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition-colors shrink-0"
+              aria-label="Delete folder ${escapeHtml(proj.name)}"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>`
+          : '';
+
+        return `
+          <div class="rounded-xl border p-2.5 transition-all flex items-center justify-between gap-2 ${cardStyle}">
+            <button
+              type="button"
+              data-select-folder="${escapeHtml(proj.id)}"
+              class="select-folder-btn flex-1 min-w-0 text-left flex items-start gap-2.5"
+            >
+              <svg class="w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-amber-600' : 'text-stone-400'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+              </svg>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate ${isActive ? 'text-amber-950' : 'text-stone-800'}">
+                  ${escapeHtml(proj.name || 'Untitled Song')}
+                </div>
+                <div class="text-[11px] text-stone-500 mt-0.5">${clipLabel} · ${noteLabel}</div>
+              </div>
+            </button>
+            ${deleteBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncActiveProjectUI() {
+      const proj = getActiveProject();
+      if (!proj) return;
+
+      const displayName = proj.name && proj.name.trim() ? proj.name.trim() : 'Untitled Song';
+      mobileActiveFolderName.textContent = displayName;
+      recorderFolderSubtitle.textContent = `In: ${displayName}`;
+      lyricsFolderSubtitle.textContent = `Note for: ${displayName}`;
+
+      songTitleInput.value = proj.name;
+      lyricsTextarea.value = proj.lyrics;
+
+      // Reset inline clear-note confirmation when switching folders
+      confirmClearBtn.classList.add('hidden');
+      cancelClearBtn.classList.add('hidden');
+      clearNoteBtn.classList.remove('hidden');
+
+      updateNoteStats();
+      renderFolders();
+      renderClips();
+      if (state.editorMode === 'sheet') {
+        renderChordSheet();
+      }
+    }
+
+    function selectProject(projectId) {
+      if (state.isRecording) {
+        stopRecording();
+      }
+      hideNotice();
+      folderDeleteConfirm.classList.add('hidden');
+      state.pendingDeleteFolderId = null;
+      state.activeProjectId = projectId;
+      saveProjects();
+      syncActiveProjectUI();
+    }
+
+    newFolderForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const rawName = newFolderInput.value.trim();
+      const folderName = rawName || `Song Idea #${state.projects.length + 1}`;
+      const newProj = {
+        id: 'proj_' + Date.now(),
+        name: folderName,
+        lyrics: '',
+        clips: []
+      };
+      state.projects.unshift(newProj);
+      newFolderInput.value = '';
+      selectProject(newProj.id);
+      if (state.mobileTab === 'folders') {
+        setMobileTab('recorder');
+      }
+    });
+
+    foldersList.addEventListener('click', (event) => {
+      const deleteBtn = event.target.closest('.delete-folder-btn');
+      if (deleteBtn) {
+        const folderId = deleteBtn.dataset.deleteFolder;
+        const target = state.projects.find((p) => p.id === folderId);
+        if (!target || state.projects.length <= 1) return;
+        state.pendingDeleteFolderId = folderId;
+        folderDeleteMsg.textContent = `Delete "${target.name || 'Untitled Song'}" and its recordings & note?`;
+        folderDeleteConfirm.classList.remove('hidden');
+        return;
+      }
+
+      const selectBtn = event.target.closest('.select-folder-btn');
+      if (selectBtn) {
+        selectProject(selectBtn.dataset.selectFolder);
+        if (state.mobileTab === 'folders') {
+          setMobileTab('recorder');
+        }
+      }
+    });
+
+    cancelDeleteFolderBtn.addEventListener('click', () => {
+      state.pendingDeleteFolderId = null;
+      folderDeleteConfirm.classList.add('hidden');
+    });
+
+    confirmDeleteFolderBtn.addEventListener('click', async () => {
+      const id = state.pendingDeleteFolderId;
+      if (!id || state.projects.length <= 1) return;
+      const target = state.projects.find((p) => p.id === id);
+      if (target) {
+        for (const clip of target.clips) {
+          if (clip.url) URL.revokeObjectURL(clip.url);
+          await deleteAudioBlob(clip.id);
+        }
+      }
+      state.projects = state.projects.filter((p) => p.id !== id);
+      if (state.activeProjectId === id) {
+        state.activeProjectId = state.projects[0].id;
+      }
+      state.pendingDeleteFolderId = null;
+      folderDeleteConfirm.classList.add('hidden');
+      saveProjects();
+      syncActiveProjectUI();
+    });
+
+    // --- 8. TAG SELECTION ---
+    tagButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedTag = btn.dataset.tag;
+        tagButtons.forEach((b) => {
+          const isSelected = b.dataset.tag === state.selectedTag;
+          b.className = isSelected
+            ? 'tag-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors bg-amber-600 text-white border-amber-600'
+            : 'tag-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors bg-white text-stone-700 border-stone-200 hover:bg-stone-50';
+        });
+      });
+    });
+
+    // --- 9. VOICE RECORDING (MediaRecorder API) ---
+    function updateRecorderUI() {
+      if (state.isRecording) {
+        recordPulse.classList.remove('hidden');
+        micIcon.classList.add('hidden');
+        stopIcon.classList.remove('hidden');
+        recordBtn.setAttribute('aria-label', 'Stop recording');
+        recordStatus.textContent = `Recording ${state.selectedTag.toLowerCase()}... tap to stop`;
+      } else {
+        recordPulse.classList.add('hidden');
+        micIcon.classList.remove('hidden');
+        stopIcon.classList.add('hidden');
+        recordBtn.setAttribute('aria-label', 'Start recording');
+        recordStatus.textContent = 'Tap to record into this folder';
+      }
+    }
+
+    async function startRecording() {
+      hideNotice();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showNotice('Microphone recording is not available in this preview window. Try the sample chord clip button above to test playback!', 'info');
+        return;
+      }
+
+      const targetProjectId = state.activeProjectId;
+
+      try {
+        state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioChunks = [];
+        state.mediaRecorder = new MediaRecorder(state.mediaStream);
+
+        state.mediaRecorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) {
+            state.audioChunks.push(event.data);
+          }
+        };
+
+        state.mediaRecorder.onstop = async () => {
+          const mimeType = state.mediaRecorder.mimeType || 'audio/webm';
+          const blob = new Blob(state.audioChunks, { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const targetProject = state.projects.find((p) => p.id === targetProjectId) || getActiveProject();
+          const customTitle = clipTitleInput.value.trim();
+          const defaultTitle = `${state.selectedTag} Idea #${targetProject.clips.length + 1}`;
+          const clipId = 'clip_' + Date.now();
+
+          targetProject.clips.unshift({
+            id: clipId,
+            title: customTitle || defaultTitle,
+            tag: state.selectedTag,
+            duration: formatTime(state.recordingSeconds),
+            url: url
+          });
+
+          await saveAudioBlob(clipId, blob);
+          saveProjects();
+
+          clipTitleInput.value = '';
+          if (state.mediaStream) {
+            state.mediaStream.getTracks().forEach((track) => track.stop());
+            state.mediaStream = null;
+          }
+          renderFolders();
+          renderClips();
+        };
+
+        state.mediaRecorder.start();
+        state.isRecording = true;
+        state.recordingSeconds = 0;
+        recordTimer.textContent = '00:00';
+        clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+          state.recordingSeconds += 1;
+          recordTimer.textContent = formatTime(state.recordingSeconds);
+        }, 1000);
+        updateRecorderUI();
+      } catch (err) {
+        showNotice('Microphone permission was blocked or no mic was found. You can still test the app using the sample chord clip button above.', 'info');
+      }
+    }
+
+    function stopRecording() {
+      if (!state.isRecording) return;
+      clearInterval(state.timerInterval);
+      state.isRecording = false;
+      updateRecorderUI();
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+    }
+
+    recordBtn.addEventListener('click', () => {
+      if (state.isRecording) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    });
+
+    // --- 10. SAMPLE RIFF GENERATOR (Synthesizes a real playable WAV clip) ---
+    function createDemoWavBlob() {
+      const sampleRate = 22050;
+      const durationSec = 4;
+      const numSamples = sampleRate * durationSec;
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      const chords = [
+        [220.0, 261.63, 329.63], // Am
+        [174.61, 220.0, 261.63], // F
+        [261.63, 329.63, 392.0], // C
+        [196.0, 246.94, 293.66]  // G
+      ];
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        const chordIndex = Math.min(3, Math.floor(t));
+        const localT = t - chordIndex;
+        const env = Math.exp(-3.2 * localT) * Math.min(1, localT * 40);
+        const freqs = chords[chordIndex];
+        let sample = 0;
+        for (let f = 0; f < freqs.length; f++) {
+          sample += Math.sin(2 * Math.PI * freqs[f] * t) * 0.22;
+          sample += Math.sin(2 * Math.PI * freqs[f] * 2 * t) * 0.06;
+        }
+        const val = Math.max(-1, Math.min(1, sample * env));
+        view.setInt16(44 + i * 2, val * 32767, true);
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    demoRiffBtn.addEventListener('click', async () => {
+      hideNotice();
+      const proj = getActiveProject();
+      const customTitle = clipTitleInput.value.trim();
+      const clipId = 'clip_' + Date.now();
+      const blob = createDemoWavBlob();
+
+      proj.clips.unshift({
+        id: clipId,
+        title: customTitle || `Sample ${state.selectedTag} (Am–F–C–G)`,
+        tag: state.selectedTag,
+        duration: '00:04',
+        url: URL.createObjectURL(blob)
+      });
+
+      await saveAudioBlob(clipId, blob);
+      saveProjects();
+      clipTitleInput.value = '';
+      renderFolders();
+      renderClips();
+      showNotice(`Saved sample clip into "${proj.name || 'Untitled Song'}" — hit play while you write!`, 'success');
+    });
+
+    // --- 11. RENDER CLIPS LIST (FOR ACTIVE FOLDER) ---
+    function renderClips() {
+      const proj = getActiveProject();
+      const clips = proj ? proj.clips : [];
+      const count = clips.length;
+      clipCount.textContent = count === 1 ? '1 clip' : `${count} clips`;
+
+      if (count > 0) {
+        mobileClipBadge.textContent = String(count);
+        mobileClipBadge.classList.remove('hidden');
+      } else {
+        mobileClipBadge.classList.add('hidden');
+      }
+
+      if (count === 0) {
+        clipsEmpty.classList.remove('hidden');
+        clipsList.innerHTML = '';
+        return;
+      }
+
+      clipsEmpty.classList.add('hidden');
+      clipsList.innerHTML = clips.map((clip) => {
+        const badgeStyle = TAG_STYLES[clip.tag] || TAG_STYLES.Verse;
+        return `
+          <div class="rounded-xl border border-stone-200 bg-stone-50/70 p-3 flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeStyle}">${escapeHtml(clip.tag)}</span>
+                  <span class="text-sm font-medium text-stone-800 truncate">${escapeHtml(clip.title)}</span>
+                </div>
+                <span class="text-[11px] text-stone-400">Length: ${escapeHtml(clip.duration)}</span>
+              </div>
+              <button
+                type="button"
+                data-delete-id="${escapeHtml(clip.id)}"
+                class="delete-clip-btn text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors shrink-0"
+                aria-label="Delete clip"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+            <audio controls src="${clip.url}" class="w-full h-9"></audio>
+          </div>
+        `;
+      }).join('');
+    }
+
+    clipsList.addEventListener('click', async (event) => {
+      const btn = event.target.closest('.delete-clip-btn');
+      if (!btn) return;
+      const proj = getActiveProject();
+      const id = btn.dataset.deleteId;
+      const clip = proj.clips.find((c) => c.id === id);
+      if (clip && clip.url) {
+        URL.revokeObjectURL(clip.url);
+      }
+      proj.clips = proj.clips.filter((c) => c.id !== id);
+      await deleteAudioBlob(id);
+      saveProjects();
+      renderFolders();
+      renderClips();
+    });
+
+    // --- 12. CHORDS ABOVE LYRICS (Insert & Render Engine) ---
+    function insertChordAtCursor(chordName) {
+      const cleanChord = chordName.trim().replace(/^\[|\]$/g, '');
+      if (!cleanChord) return;
+
+      if (state.editorMode !== 'edit') {
+        setEditorMode('edit');
+      }
+
+      const token = `[${cleanChord}]`;
+      const start = lyricsTextarea.selectionStart;
+      const end = lyricsTextarea.selectionEnd;
+      const current = lyricsTextarea.value;
+
+      lyricsTextarea.value = current.slice(0, start) + token + current.slice(end);
+      const newPos = start + token.length;
+      lyricsTextarea.focus();
+      lyricsTextarea.setSelectionRange(newPos, newPos);
+
+      const proj = getActiveProject();
+      proj.lyrics = lyricsTextarea.value;
+      updateNoteStats();
+      saveProjects();
+      renderFolders();
+    }
+
+    chordPalette.addEventListener('click', (event) => {
+      const btn = event.target.closest('.chord-btn');
+      if (!btn) return;
+      insertChordAtCursor(btn.dataset.chord);
+    });
+
+    customChordForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const val = customChordInput.value.trim();
+      if (!val) return;
+      insertChordAtCursor(val);
+      customChordInput.value = '';
+    });
+
+    loadExampleBtn.addEventListener('click', () => {
+      const proj = getActiveProject();
+      proj.name = EXAMPLE_SONG.title;
+      proj.lyrics = EXAMPLE_SONG.lyrics;
+      saveProjects();
+      syncActiveProjectUI();
+      setEditorMode('sheet');
+    });
+
+    function renderChordSheet() {
+      const raw = lyricsTextarea.value;
+      if (!raw.trim()) {
+        chordSheetView.innerHTML = `
+          <div class="text-center py-12 text-stone-400 text-sm">
+            Nothing here yet. Switch to <strong>Edit</strong> and add lyrics with chords like <code>[Am]</code>, or tap <strong>Load example</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      const lines = raw.split('\n');
+      const html = lines.map((line) => {
+        const trimmed = line.trim();
+
+        if (trimmed === '') {
+          return '<div class="h-4"></div>';
+        }
+
+        if (SECTION_HEADER_REGEX.test(trimmed)) {
+          const label = trimmed.slice(1, -1).trim();
+          return `
+            <div class="mt-3 mb-2 first:mt-0">
+              <span class="inline-block text-xs font-bold uppercase tracking-wider text-stone-600 bg-stone-200/80 px-2.5 py-0.5 rounded-md">
+                ${escapeHtml(label)}
+              </span>
+            </div>
+          `;
+        }
+
+        if (!line.includes('[')) {
+          return `<div class="text-base text-stone-800 mb-2 leading-relaxed">${escapeHtml(line)}</div>`;
+        }
+
+        const regex = /\[([^\]]+)\]/g;
+        const pairs = [];
+        let lastIndex = 0;
+        let match;
+
+        while ((match = regex.exec(line)) !== null) {
+          const textBefore = line.slice(lastIndex, match.index);
+          if (pairs.length === 0 && textBefore.length > 0) {
+            pairs.push({ chord: null, lyric: textBefore });
+          } else if (pairs.length > 0) {
+            pairs[pairs.length - 1].lyric = textBefore;
+          }
+          pairs.push({ chord: match[1].trim(), lyric: '' });
+          lastIndex = regex.lastIndex;
+        }
+
+        const trailingText = line.slice(lastIndex);
+        if (pairs.length > 0) {
+          pairs[pairs.length - 1].lyric = trailingText;
+        }
+
+        const pairHtml = pairs.map((pair) => {
+          const chordEl = pair.chord
+            ? `<span class="chord-tag">${escapeHtml(pair.chord)}</span>`
+            : `<span class="chord-spacer">&nbsp;</span>`;
+          const lyricText = pair.lyric === '' ? '&nbsp;' : escapeHtml(pair.lyric);
+          return `<span class="chord-pair">${chordEl}<span class="lyric-chunk">${lyricText}</span></span>`;
+        }).join('');
+
+        return `<div class="chord-line">${pairHtml}</div>`;
+      }).join('');
+
+      chordSheetView.innerHTML = html;
+    }
+
+    function setEditorMode(mode) {
+      state.editorMode = mode;
+      if (mode === 'edit') {
+        modeEditBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-stone-900 shadow-sm transition-all';
+        modeEditBtn.setAttribute('aria-selected', 'true');
+        modeSheetBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-stone-600 hover:text-stone-900 transition-all';
+        modeSheetBtn.setAttribute('aria-selected', 'false');
+
+        chordToolbar.classList.remove('hidden');
+        lyricsTextarea.classList.remove('hidden');
+        chordSheetView.classList.add('hidden');
+      } else {
+        modeSheetBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-stone-900 shadow-sm transition-all';
+        modeSheetBtn.setAttribute('aria-selected', 'true');
+        modeEditBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-stone-600 hover:text-stone-900 transition-all';
+        modeEditBtn.setAttribute('aria-selected', 'false');
+
+        chordToolbar.classList.add('hidden');
+        lyricsTextarea.classList.add('hidden');
+        chordSheetView.classList.remove('hidden');
+        renderChordSheet();
+      }
+    }
+
+    modeEditBtn.addEventListener('click', () => setEditorMode('edit'));
+    modeSheetBtn.addEventListener('click', () => setEditorMode('sheet'));
+
+    // --- 13. LYRIC NOTES & AUTO-SAVE (FOR ACTIVE FOLDER) ---
+    function updateNoteStats() {
+      const text = lyricsTextarea.value;
+      const lines = text.trim() === '' ? 0 : text.split('\n').filter((l) => l.trim() !== '').length;
+
+      let chordsFound = 0;
+      const allLines = text.split('\n');
+      allLines.forEach((line) => {
+        if (SECTION_HEADER_REGEX.test(line.trim())) return;
+        const matches = line.match(/\[[^\]]+\]/g);
+        if (matches) chordsFound += matches.length;
+      });
+
+      const plainLyrics = text.replace(/\[[^\]]+\]/g, '').trim();
+      const words = plainLyrics === '' ? 0 : plainLyrics.split(/\s+/).length;
+
+      lineCountEl.textContent = lines === 1 ? '1 line' : `${lines} lines`;
+      wordCountEl.textContent = words === 1 ? '1 word' : `${words} words`;
+      chordCountEl.textContent = chordsFound === 1 ? '1 chord' : `${chordsFound} chords`;
+    }
+
+    songTitleInput.addEventListener('input', () => {
+      const proj = getActiveProject();
+      proj.name = songTitleInput.value;
+      const displayName = proj.name.trim() || 'Untitled Song';
+      mobileActiveFolderName.textContent = displayName;
+      recorderFolderSubtitle.textContent = `In: ${displayName}`;
+      lyricsFolderSubtitle.textContent = `Note for: ${displayName}`;
+      saveProjects();
+      renderFolders();
+    });
+
+    lyricsTextarea.addEventListener('input', () => {
+      const proj = getActiveProject();
+      proj.lyrics = lyricsTextarea.value;
+      updateNoteStats();
+      saveProjects();
+      renderFolders();
+    });
+
+    clearNoteBtn.addEventListener('click', () => {
+      clearNoteBtn.classList.add('hidden');
+      confirmClearBtn.classList.remove('hidden');
+      cancelClearBtn.classList.remove('hidden');
+    });
+
+    cancelClearBtn.addEventListener('click', () => {
+      confirmClearBtn.classList.add('hidden');
+      cancelClearBtn.classList.add('hidden');
+      clearNoteBtn.classList.remove('hidden');
+    });
+
+    confirmClearBtn.addEventListener('click', () => {
+      const proj = getActiveProject();
+      proj.lyrics = '';
+      lyricsTextarea.value = '';
+      updateNoteStats();
+      saveProjects();
+      renderFolders();
+      if (state.editorMode === 'sheet') {
+        renderChordSheet();
+      }
+      confirmClearBtn.classList.add('hidden');
+      cancelClearBtn.classList.add('hidden');
+      clearNoteBtn.classList.remove('hidden');
+    });
+
+    // --- 14. INITIALIZE ---
+    (async function init() {
+      await loadProjects();
+      syncActiveProjectUI();
+    })();
+    // --- 15. ANDROID PWA SERVICE WORKER & INSTALL BUTTON ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById('install-app-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installAppBtn) installAppBtn.classList.remove('hidden');
+    });
+    if (installAppBtn) {
+      installAppBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installAppBtn.classList.add('hidden');
+      });
+    }
+  </script>
+</body>
+</html>
